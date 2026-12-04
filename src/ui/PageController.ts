@@ -13,6 +13,7 @@ export class PageController {
   private readonly loader = getEl<HTMLDivElement>('loader');
   private readonly loaderBar = getEl<HTMLDivElement>('loader-bar');
   private readonly siteNav = getEl<HTMLElement>('site-nav');
+  private readonly cursorDot = document.getElementById('cursor-dot');
 
   private readonly heroTrack = getEl<HTMLElement>('hero');
   private readonly heroStageStack = getEl<HTMLDivElement>('hero-stage-stack');
@@ -65,12 +66,21 @@ export class PageController {
   private readonly dossierCta = getEl<HTMLAnchorElement>('dossier-cta');
 
   private readonly prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly isFinePointer = window.matchMedia('(pointer: fine)').matches;
+
   private heroTop = 0;
   private heroMaxScroll = 1;
   private heroBottomThreshold = 1;
   private rulerHeight = 200;
+  private viewportW = window.innerWidth || 1440;
+  private viewportH = window.innerHeight || 900;
+
   private currentHeroP = 0;
   private targetHeroP = 0;
+  private parallaxX = 0;
+  private parallaxY = 0;
+  private targetParallaxX = 0;
+  private targetParallaxY = 0;
   private heroRafId = 0;
   private lastFrameTime = performance.now();
   private lastHeroPct = -1;
@@ -82,6 +92,15 @@ export class PageController {
   private journeyButtons: HTMLButtonElement[] = [];
   private explorerDotButtons: HTMLButtonElement[] = [];
 
+  private cursorX = -40;
+  private cursorY = -40;
+  private targetCursorX = -40;
+  private targetCursorY = -40;
+  private cursorScale = 1;
+  private targetCursorScale = 1;
+  private cursorRafId = 0;
+  private cursorVisible = false;
+
   constructor(engine: SceneEngine) {
     this.engine = engine;
     this.heroStageImgs = Array.from(document.querySelectorAll<HTMLImageElement>('.hero-stage-img'));
@@ -89,6 +108,7 @@ export class PageController {
     this.renderExplorerDots();
     this.renderProjects();
     this.renderMaterials();
+    this.setupRowObserver();
     this.measureLayout();
     this.bindEvents();
     this.renderHeroAt(0);
@@ -104,10 +124,28 @@ export class PageController {
     });
   }
 
+  private setupRowObserver(): void {
+    const rows = document.querySelectorAll('.scope-spec-row, .material-row');
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-inview');
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+    rows.forEach((row) => obs.observe(row));
+  }
+
   private measureLayout = (): void => {
+    this.viewportW = window.innerWidth || 1440;
+    this.viewportH = window.innerHeight || 900;
     const rect = this.heroTrack.getBoundingClientRect();
     this.heroTop = rect.top + window.scrollY;
-    this.heroMaxScroll = Math.max(1, this.heroTrack.offsetHeight - window.innerHeight);
+    this.heroMaxScroll = Math.max(1, this.heroTrack.offsetHeight - this.viewportH);
     const navH = this.siteNav.offsetHeight || 80;
     this.heroBottomThreshold = this.heroTop + this.heroTrack.offsetHeight - navH - 4;
     this.rulerHeight = this.heroRulerLine?.offsetHeight || 200;
@@ -237,11 +275,65 @@ export class PageController {
     }
   }
 
+  private scheduleCursorFrame(): void {
+    if (!this.cursorRafId) {
+      this.cursorRafId = requestAnimationFrame(this.tickCursor);
+    }
+  }
+
+  private tickCursor = (): void => {
+    this.cursorRafId = 0;
+    if (!this.cursorDot) return;
+
+    this.cursorX += (this.targetCursorX - this.cursorX) * 0.22;
+    this.cursorY += (this.targetCursorY - this.cursorY) * 0.22;
+    this.cursorScale += (this.targetCursorScale - this.cursorScale) * 0.22;
+    this.cursorDot.style.transform = `translate3d(${(this.cursorX - 8).toFixed(1)}px, ${(this.cursorY - 8).toFixed(1)}px, 0) scale(${this.cursorScale.toFixed(3)})`;
+
+    if (
+      Math.abs(this.targetCursorX - this.cursorX) > 0.2 ||
+      Math.abs(this.targetCursorY - this.cursorY) > 0.2 ||
+      Math.abs(this.targetCursorScale - this.cursorScale) > 0.01
+    ) {
+      this.cursorRafId = requestAnimationFrame(this.tickCursor);
+    }
+  };
+
   private bindEvents(): void {
     window.addEventListener('scroll', this.onScroll, { passive: true });
     window.addEventListener('resize', this.measureLayout);
 
-    // Smooth scroll only for intentional anchor link clicks (keeps wheel/trackpad scroll crisp)
+    if (this.isFinePointer && !this.prefersReducedMotion) {
+      window.addEventListener(
+        'pointermove',
+        (e: PointerEvent) => {
+          this.targetCursorX = e.clientX;
+          this.targetCursorY = e.clientY;
+          if (!this.cursorVisible && this.cursorDot) {
+            this.cursorVisible = true;
+            this.cursorX = e.clientX;
+            this.cursorY = e.clientY;
+            this.cursorDot.classList.add('is-active');
+          }
+          if (this.cursorDot) {
+            const target = e.target as HTMLElement | null;
+            const hoverable = Boolean(target?.closest('a, button, input[type="range"]'));
+            this.targetCursorScale = hoverable ? 2.2 : 1;
+          }
+          this.scheduleCursorFrame();
+
+          if (window.scrollY < this.heroBottomThreshold) {
+            const nx = (e.clientX / this.viewportW) * 2 - 1;
+            const ny = (e.clientY / this.viewportH) * 2 - 1;
+            this.targetParallaxX = -nx * 7;
+            this.targetParallaxY = -ny * 5;
+            this.scheduleHeroFrame();
+          }
+        },
+        { passive: true }
+      );
+    }
+
     document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
       link.addEventListener('click', (e) => {
         const href = link.getAttribute('href');
@@ -347,7 +439,8 @@ export class PageController {
     }
 
     if (!this.prefersReducedMotion) {
-      this.heroStageStack.style.transform = `scale3d(${(1 + p * 0.05).toFixed(4)}, ${(1 + p * 0.05).toFixed(4)}, 1)`;
+      const sc = (1.02 + p * 0.05).toFixed(4);
+      this.heroStageStack.style.transform = `translate3d(${this.parallaxX.toFixed(2)}px, ${this.parallaxY.toFixed(2)}px, 0) scale3d(${sc}, ${sc}, 1)`;
     }
 
     const pct = Math.round(p * 100);
@@ -371,13 +464,30 @@ export class PageController {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
     this.lastFrameTime = now;
 
-    if (this.prefersReducedMotion || Math.abs(this.targetHeroP - this.currentHeroP) < 0.0005) {
+    if (this.prefersReducedMotion) {
       this.currentHeroP = this.targetHeroP;
       this.renderHeroAt(this.currentHeroP);
       return;
     }
 
-    this.currentHeroP += (this.targetHeroP - this.currentHeroP) * (1 - Math.exp(-dt * 12));
+    const damp = 1 - Math.exp(-dt * 12);
+    this.currentHeroP += (this.targetHeroP - this.currentHeroP) * damp;
+    this.parallaxX += (this.targetParallaxX - this.parallaxX) * (1 - Math.exp(-dt * 6));
+    this.parallaxY += (this.targetParallaxY - this.parallaxY) * (1 - Math.exp(-dt * 6));
+
+    const settled =
+      Math.abs(this.targetHeroP - this.currentHeroP) < 0.0005 &&
+      Math.abs(this.targetParallaxX - this.parallaxX) < 0.04 &&
+      Math.abs(this.targetParallaxY - this.parallaxY) < 0.04;
+
+    if (settled) {
+      this.currentHeroP = this.targetHeroP;
+      this.parallaxX = this.targetParallaxX;
+      this.parallaxY = this.targetParallaxY;
+      this.renderHeroAt(this.currentHeroP);
+      return;
+    }
+
     this.renderHeroAt(this.currentHeroP);
     this.heroRafId = requestAnimationFrame(this.syncHeroLoop);
   };

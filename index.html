@@ -8,6 +8,7 @@
       name="description"
       content="Step-by-step architectural construction showcase from ungraded hillside land to completed concrete, travertine, and glass residence."
     />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,8 +19,16 @@
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
   <body>
+    <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
+
     <div id="loader" class="loader" aria-live="polite">
       <div class="loader-inner">
+        <svg class="brand-mark" viewBox="0 0 36 28" width="36" height="28" fill="none" aria-hidden="true">
+          <rect x="0" y="2" width="36" height="4" fill="currentColor" class="brand-accent" />
+          <rect x="6" y="12" width="30" height="4" fill="currentColor" />
+          <rect x="0" y="22" width="24" height="4" fill="currentColor" />
+          <rect x="28" y="12" width="4" height="14" fill="currentColor" />
+        </svg>
         <div class="loader-brand">Strata Build</div>
         <div class="loader-track"><div id="loader-bar" class="loader-bar"></div></div>
       </div>
@@ -32,8 +41,18 @@
       </nav>
 
       <a href="#hero" class="wordmark" aria-label="Strata Build home">
-        <span class="wordmark-main">Strata Build</span>
-        <span class="wordmark-sub">Hillside residential construction</span>
+        <span class="wordmark-lockup">
+          <svg class="brand-mark" viewBox="0 0 36 28" width="32" height="24" fill="none" aria-hidden="true">
+            <rect x="0" y="2" width="36" height="4" fill="currentColor" class="brand-accent" />
+            <rect x="6" y="12" width="30" height="4" fill="currentColor" />
+            <rect x="0" y="22" width="24" height="4" fill="currentColor" />
+            <rect x="28" y="12" width="4" height="14" fill="currentColor" />
+          </svg>
+          <span class="wordmark-text">
+            <span class="wordmark-main">Strata Build</span>
+            <span class="wordmark-sub">Architectural construction</span>
+          </span>
+        </span>
       </a>
 
       <nav class="nav-group nav-right" aria-label="Portfolio and inquiry">
@@ -231,6 +250,32 @@
         </div>
       </section>
 
+      <!-- Architectural Disciplines Marquee (MotionSites Free Archviz Studio pattern) -->
+      <div class="craft-marquee" aria-label="Construction disciplines">
+        <div class="marquee-track">
+          <div class="marquee-group">
+            <span>Bedrock excavation</span>
+            <span>Cast-in-place retaining</span>
+            <span>Cantilevered steel</span>
+            <span>Board-formed concrete</span>
+            <span>Roman travertine</span>
+            <span>Western red cedar</span>
+            <span>Low-iron glazing</span>
+            <span>16 m overflow basin</span>
+          </div>
+          <div class="marquee-group" aria-hidden="true">
+            <span>Bedrock excavation</span>
+            <span>Cast-in-place retaining</span>
+            <span>Cantilevered steel</span>
+            <span>Board-formed concrete</span>
+            <span>Roman travertine</span>
+            <span>Western red cedar</span>
+            <span>Low-iron glazing</span>
+            <span>16 m overflow basin</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Section 6: Material Schedule Table (Mineral Slate Band) -->
       <section id="materials" class="band band-ink">
         <div class="container">
@@ -279,7 +324,15 @@
     <footer class="site-footer">
       <div class="container footer-mast">
         <div class="footer-brand">
-          <div class="footer-wordmark">Strata Build</div>
+          <div class="footer-lockup">
+            <svg class="brand-mark" viewBox="0 0 36 28" width="32" height="24" fill="none" aria-hidden="true">
+              <rect x="0" y="2" width="36" height="4" fill="currentColor" class="brand-accent" />
+              <rect x="6" y="12" width="30" height="4" fill="currentColor" />
+              <rect x="0" y="22" width="24" height="4" fill="currentColor" />
+              <rect x="28" y="12" width="4" height="14" fill="currentColor" />
+            </svg>
+            <div class="footer-wordmark">Strata Build</div>
+          </div>
           <p class="footer-tagline">Hillside residential construction and 3D pre-sale site studies.</p>
         </div>
         <nav class="footer-links" aria-label="Footer navigation">

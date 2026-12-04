@@ -72,6 +72,28 @@ h2 {
   min-width: 0;
 }
 
+/* Precision Architectural Cursor (MotionSites Free Archviz Studio pattern) */
+.cursor-dot {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-on-dark);
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transform: translate3d(-40px, -40px, 0);
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cursor-dot.is-active {
+    display: block;
+  }
+}
+
 /* Preloader */
 .loader {
   position: fixed;
@@ -184,11 +206,33 @@ h2 {
   opacity: 0.72;
 }
 
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+  color: var(--ink-on-dark);
+}
+
+.brand-accent {
+  color: var(--accent-on-dark);
+}
+
 .wordmark {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: center;
+}
+
+.wordmark-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wordmark-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
   gap: 4px;
 }
 
@@ -198,9 +242,9 @@ h2 {
 
 .wordmark-main {
   font-family: var(--font-display);
-  font-size: clamp(26px, 2.5vw, 34px);
+  font-size: clamp(24px, 2.2vw, 32px);
   font-weight: 500;
-  line-height: 1.04;
+  line-height: 1;
   letter-spacing: 0.01em;
 }
 
@@ -208,7 +252,12 @@ h2 {
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 400;
-  color: var(--ink-on-dark-muted);
+  line-height: 1.1;
+  color: var(--ink-on-dark);
+}
+
+.site-nav:not(.is-scrolled) .wordmark-text {
+  text-shadow: var(--shadow-text);
 }
 
 /* Section 1: Sticky Scroll-Driven Hero */
@@ -1131,6 +1180,61 @@ h2 {
   color: var(--ink-on-paper);
 }
 
+/* Quiet Hover-Pausing Architectural Marquee (MotionSites Free Archviz Studio pattern) */
+.craft-marquee {
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-ink-raised);
+  color: var(--ink-on-dark-muted);
+  border-top: 1px solid var(--line-on-dark);
+  border-bottom: 1px solid var(--line-on-dark);
+  padding: 20px 0;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 36s linear infinite;
+}
+
+.craft-marquee:hover .marquee-track,
+.craft-marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding-right: 48px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@keyframes marqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.scope-spec-row,
+.material-row {
+  transition: border-color 0.45s var(--ease-editorial), transform 0.45s var(--ease-editorial);
+}
+
+.scope-spec-row.is-inview,
+.material-row.is-inview {
+  border-bottom-color: var(--accent);
+}
+
+.material-row.is-inview {
+  border-bottom-color: var(--line-on-dark-strong);
+}
+
 /* Mast Footer */
 .site-footer {
   background: var(--surface-ink);
@@ -1144,6 +1248,12 @@ h2 {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--gutter);
+}
+
+.footer-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .footer-wordmark {
