@@ -1,10 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   LIGHTING_PRESETS,
   STAGES,
@@ -27,8 +23,6 @@ export class SceneEngine {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly composer: EffectComposer;
-  private readonly bloomPass: UnrealBloomPass;
   private readonly controls: OrbitControls;
   private readonly sunLight: THREE.DirectionalLight;
   private readonly hemiLight: THREE.HemisphereLight;
@@ -38,24 +32,49 @@ export class SceneEngine {
   private readonly camTargetCurve: THREE.CatmullRomCurve3;
   private readonly pmremGenerator: THREE.PMREMGenerator;
   private readonly resizeObserver: ResizeObserver;
+  private readonly viewObserver: IntersectionObserver;
 
   private currentT = 0;
   private targetT = 0;
   private isPlaying = true;
+  private isInView = false;
   private userHasOrbited = false;
   private currentStageIndex = 0;
   private rafId = 0;
   private lastTime = performance.now();
   private elapsedTime = 0;
 
-  private activeLightPreset: LightingPreset = { ...LIGHTING_PRESETS.gold };
+  private lightingDirty = false;
+  private activeSunColor = new THREE.Color(LIGHTING_PRESETS.gold.sunColor);
+  private activeHemiSky = new THREE.Color(LIGHTING_PRESETS.gold.hemiSky);
+  private activeHemiGround = new THREE.Color(LIGHTING_PRESETS.gold.hemiGround);
+  private activeSkyZenith = new THREE.Color(LIGHTING_PRESETS.gold.skyZenith);
+  private activeSkyHorizon = new THREE.Color(LIGHTING_PRESETS.gold.skyHorizon);
+  private activeSkyGround = new THREE.Color(LIGHTING_PRESETS.gold.skyGround);
+  private activeSunGlow = new THREE.Color(LIGHTING_PRESETS.gold.sunGlowColor);
+  private activeFogColor = new THREE.Color(LIGHTING_PRESETS.gold.fogColor);
+
+  private activeSunPos = new THREE.Vector3(...LIGHTING_PRESETS.gold.sunPosition);
+  private activeSunIntensity = LIGHTING_PRESETS.gold.sunIntensity;
+  private activeHemiIntensity = LIGHTING_PRESETS.gold.hemiIntensity;
+  private activeFogDensity = LIGHTING_PRESETS.gold.fogDensity;
+  private activeInteriorGlow = LIGHTING_PRESETS.gold.interiorGlow;
+  private activePoolGlow = LIGHTING_PRESETS.gold.poolGlow;
+  private activeExposure = LIGHTING_PRESETS.gold.exposure;
+
   private targetLightPreset: LightingPreset = LIGHTING_PRESETS.gold;
-  private readonly tmpSunPos = new THREE.Vector3();
-  private readonly tmpTargetSunPos = new THREE.Vector3();
+  private readonly targetSunColor = new THREE.Color(LIGHTING_PRESETS.gold.sunColor);
+  private readonly targetHemiSky = new THREE.Color(LIGHTING_PRESETS.gold.hemiSky);
+  private readonly targetHemiGround = new THREE.Color(LIGHTING_PRESETS.gold.hemiGround);
+  private readonly targetSkyZenith = new THREE.Color(LIGHTING_PRESETS.gold.skyZenith);
+  private readonly targetSkyHorizon = new THREE.Color(LIGHTING_PRESETS.gold.skyHorizon);
+  private readonly targetSkyGround = new THREE.Color(LIGHTING_PRESETS.gold.skyGround);
+  private readonly targetSunGlow = new THREE.Color(LIGHTING_PRESETS.gold.sunGlowColor);
+  private readonly targetFogColor = new THREE.Color(LIGHTING_PRESETS.gold.fogColor);
+  private readonly targetSunPos = new THREE.Vector3(...LIGHTING_PRESETS.gold.sunPosition);
+
   private readonly tmpCamPos = new THREE.Vector3();
   private readonly tmpCamTarget = new THREE.Vector3();
-  private readonly tmpColorA = new THREE.Color();
-  private readonly tmpColorB = new THREE.Color();
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, callbacks: EngineCallbacks) {
     this.canvas = canvas;
@@ -75,12 +94,13 @@ export class SceneEngine {
       antialias: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(width, height, false);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = LIGHTING_PRESETS.gold.exposure;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(
@@ -149,7 +169,7 @@ export class SceneEngine {
     );
     this.sunLight.position.set(...LIGHTING_PRESETS.gold.sunPosition);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 110;
     const d = 28;
@@ -163,36 +183,47 @@ export class SceneEngine {
     this.villa = new VillaBuilder();
     this.scene.add(this.villa.root);
 
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
-      LIGHTING_PRESETS.gold.bloomStrength,
-      0.55,
-      0.84
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
-
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.container);
     window.addEventListener('resize', this.handleResize);
+
+    // Only run the WebGL render loop when the 3D section is near or inside the viewport
+    this.viewObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((e) => e.isIntersecting);
+        if (visible && !this.isInView) {
+          this.isInView = true;
+          this.lastTime = performance.now();
+          if (!this.rafId) {
+            this.rafId = requestAnimationFrame(this.tick);
+          }
+        } else if (!visible && this.isInView) {
+          this.isInView = false;
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = 0;
+          }
+        }
+      },
+      { rootMargin: '180px 0px', threshold: 0 }
+    );
+    this.viewObserver.observe(this.container);
+
     this.applyLightingValues(0);
 
+    // Paint initial frame once and pause until scrolled into view
     this.villa.update(
       0,
       0,
-      this.activeLightPreset.interiorGlow,
-      this.activeLightPreset.poolGlow,
+      this.activeInteriorGlow,
+      this.activePoolGlow,
       0,
       this.sky.uniforms.uSunDir.value,
       this.sky.uniforms.uHorizonColor.value
     );
-    this.composer.render();
+    this.renderer.render(this.scene, this.camera);
     this.callbacks.onReady();
     this.callbacks.onPlaybackChange(this.isPlaying);
-
-    this.rafId = requestAnimationFrame(this.tick);
   }
 
   private handleResize = (): void => {
@@ -200,10 +231,11 @@ export class SceneEngine {
     const h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(w, h, false);
-    this.composer.setSize(w, h);
-    this.bloomPass.setSize(w, h);
+    if (!this.isInView) {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 
   public setProgress(t: number): void {
@@ -229,7 +261,18 @@ export class SceneEngine {
   }
 
   public setLighting(key: LightingKey): void {
-    this.targetLightPreset = LIGHTING_PRESETS[key];
+    const p = LIGHTING_PRESETS[key];
+    this.targetLightPreset = p;
+    this.targetSunPos.set(...p.sunPosition);
+    this.targetSunColor.set(p.sunColor);
+    this.targetHemiSky.set(p.hemiSky);
+    this.targetHemiGround.set(p.hemiGround);
+    this.targetSkyZenith.set(p.skyZenith);
+    this.targetSkyHorizon.set(p.skyHorizon);
+    this.targetSkyGround.set(p.skyGround);
+    this.targetSunGlow.set(p.sunGlowColor);
+    this.targetFogColor.set(p.fogColor);
+    this.lightingDirty = true;
   }
 
   private computeStageIndex(t: number): number {
@@ -246,65 +289,63 @@ export class SceneEngine {
   }
 
   private applyLightingValues(lerpAlpha: number): void {
-    const a = this.activeLightPreset;
     const b = this.targetLightPreset;
 
     if (lerpAlpha > 0) {
       const k = Math.min(1, lerpAlpha);
-      this.tmpSunPos.set(...a.sunPosition);
-      this.tmpTargetSunPos.set(...b.sunPosition);
-      this.tmpSunPos.lerp(this.tmpTargetSunPos, k);
-      a.sunPosition = [this.tmpSunPos.x, this.tmpSunPos.y, this.tmpSunPos.z];
+      this.activeSunPos.lerp(this.targetSunPos, k);
+      this.activeSunIntensity = THREE.MathUtils.lerp(this.activeSunIntensity, b.sunIntensity, k);
+      this.activeHemiIntensity = THREE.MathUtils.lerp(this.activeHemiIntensity, b.hemiIntensity, k);
+      this.activeFogDensity = THREE.MathUtils.lerp(this.activeFogDensity, b.fogDensity, k);
+      this.activeInteriorGlow = THREE.MathUtils.lerp(this.activeInteriorGlow, b.interiorGlow, k);
+      this.activePoolGlow = THREE.MathUtils.lerp(this.activePoolGlow, b.poolGlow, k);
+      this.activeExposure = THREE.MathUtils.lerp(this.activeExposure, b.exposure, k);
 
-      a.sunIntensity = THREE.MathUtils.lerp(a.sunIntensity, b.sunIntensity, k);
-      a.hemiIntensity = THREE.MathUtils.lerp(a.hemiIntensity, b.hemiIntensity, k);
-      a.fogDensity = THREE.MathUtils.lerp(a.fogDensity, b.fogDensity, k);
-      a.interiorGlow = THREE.MathUtils.lerp(a.interiorGlow, b.interiorGlow, k);
-      a.poolGlow = THREE.MathUtils.lerp(a.poolGlow, b.poolGlow, k);
-      a.bloomStrength = THREE.MathUtils.lerp(a.bloomStrength, b.bloomStrength, k);
-      a.exposure = THREE.MathUtils.lerp(a.exposure, b.exposure, k);
+      this.activeSunColor.lerp(this.targetSunColor, k);
+      this.activeHemiSky.lerp(this.targetHemiSky, k);
+      this.activeHemiGround.lerp(this.targetHemiGround, k);
+      this.activeSkyZenith.lerp(this.targetSkyZenith, k);
+      this.activeSkyHorizon.lerp(this.targetSkyHorizon, k);
+      this.activeSkyGround.lerp(this.targetSkyGround, k);
+      this.activeSunGlow.lerp(this.targetSunGlow, k);
+      this.activeFogColor.lerp(this.targetFogColor, k);
 
-      const lerpHex = (c1: string, c2: string): string => {
-        this.tmpColorA.set(c1);
-        this.tmpColorB.set(c2);
-        return '#' + this.tmpColorA.lerp(this.tmpColorB, k).getHexString();
-      };
-
-      a.sunColor = lerpHex(a.sunColor, b.sunColor);
-      a.hemiSky = lerpHex(a.hemiSky, b.hemiSky);
-      a.hemiGround = lerpHex(a.hemiGround, b.hemiGround);
-      a.skyZenith = lerpHex(a.skyZenith, b.skyZenith);
-      a.skyHorizon = lerpHex(a.skyHorizon, b.skyHorizon);
-      a.skyGround = lerpHex(a.skyGround, b.skyGround);
-      a.sunGlowColor = lerpHex(a.sunGlowColor, b.sunGlowColor);
-      a.fogColor = lerpHex(a.fogColor, b.fogColor);
+      if (
+        Math.abs(this.activeSunIntensity - b.sunIntensity) < 0.004 &&
+        Math.abs(this.activeInteriorGlow - b.interiorGlow) < 0.004 &&
+        this.activeSunPos.distanceToSquared(this.targetSunPos) < 0.01
+      ) {
+        this.lightingDirty = false;
+      }
     }
 
-    this.sunLight.position.set(...a.sunPosition);
-    this.sunLight.color.set(a.sunColor);
-    this.sunLight.intensity = a.sunIntensity;
+    this.sunLight.position.copy(this.activeSunPos);
+    this.sunLight.color.copy(this.activeSunColor);
+    this.sunLight.intensity = this.activeSunIntensity;
 
-    this.hemiLight.color.set(a.hemiSky);
-    this.hemiLight.groundColor.set(a.hemiGround);
-    this.hemiLight.intensity = a.hemiIntensity;
+    this.hemiLight.color.copy(this.activeHemiSky);
+    this.hemiLight.groundColor.copy(this.activeHemiGround);
+    this.hemiLight.intensity = this.activeHemiIntensity;
 
-    this.sky.uniforms.uZenithColor.value.set(a.skyZenith);
-    this.sky.uniforms.uHorizonColor.value.set(a.skyHorizon);
-    this.sky.uniforms.uGroundColor.value.set(a.skyGround);
-    this.sky.uniforms.uSunColor.value.set(a.sunGlowColor);
-    this.sky.uniforms.uSunDir.value.set(...a.sunPosition).normalize();
+    this.sky.uniforms.uZenithColor.value.copy(this.activeSkyZenith);
+    this.sky.uniforms.uHorizonColor.value.copy(this.activeSkyHorizon);
+    this.sky.uniforms.uGroundColor.value.copy(this.activeSkyGround);
+    this.sky.uniforms.uSunColor.value.copy(this.activeSunGlow);
+    this.sky.uniforms.uSunDir.value.copy(this.activeSunPos).normalize();
 
     if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.color.set(a.fogColor);
-      this.scene.fog.density = a.fogDensity;
+      this.scene.fog.color.copy(this.activeFogColor);
+      this.scene.fog.density = this.activeFogDensity;
     }
 
-    this.bloomPass.strength = a.bloomStrength;
-    this.renderer.toneMappingExposure = a.exposure;
+    this.renderer.toneMappingExposure = this.activeExposure;
   }
 
   private tick = (now: number): void => {
-    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.rafId = 0;
+    if (!this.isInView) return;
+
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
     this.elapsedTime += dt;
 
@@ -318,7 +359,9 @@ export class SceneEngine {
     }
 
     this.currentT = THREE.MathUtils.lerp(this.currentT, this.targetT, 1 - Math.exp(-dt * 5.2));
-    this.applyLightingValues(1 - Math.exp(-dt * 3.0));
+    if (this.lightingDirty) {
+      this.applyLightingValues(1 - Math.exp(-dt * 4.0));
+    }
 
     if (!this.userHasOrbited) {
       this.camPosCurve.getPointAt(this.currentT, this.tmpCamPos);
@@ -336,8 +379,8 @@ export class SceneEngine {
     this.villa.update(
       this.currentT,
       this.elapsedTime,
-      this.activeLightPreset.interiorGlow,
-      this.activeLightPreset.poolGlow,
+      this.activeInteriorGlow,
+      this.activePoolGlow,
       0,
       this.sky.uniforms.uSunDir.value,
       this.sky.uniforms.uHorizonColor.value
@@ -349,12 +392,13 @@ export class SceneEngine {
     }
     this.callbacks.onProgress(this.currentT, this.currentStageIndex);
 
-    this.composer.render();
+    this.renderer.render(this.scene, this.camera);
     this.rafId = requestAnimationFrame(this.tick);
   };
 
   public dispose(): void {
-    cancelAnimationFrame(this.rafId);
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.viewObserver.disconnect();
     this.resizeObserver.disconnect();
     window.removeEventListener('resize', this.handleResize);
     this.controls.dispose();

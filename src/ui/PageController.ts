@@ -27,6 +27,7 @@ export class PageController {
   private readonly heroNextSub = getEl<HTMLSpanElement>('hero-next-sub');
   private readonly heroProgressNum = getEl<HTMLSpanElement>('hero-progress-num');
   private readonly heroRulerDot = getEl<HTMLDivElement>('hero-ruler-dot');
+  private readonly heroRulerLine = document.querySelector('.ruler-line') as HTMLElement | null;
 
   private readonly compareToggle = getEl<HTMLButtonElement>('compare-toggle');
   private readonly journeySingle = getEl<HTMLDivElement>('journey-single');
@@ -64,8 +65,16 @@ export class PageController {
   private readonly dossierCta = getEl<HTMLAnchorElement>('dossier-cta');
 
   private readonly prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private heroTop = 0;
+  private heroMaxScroll = 1;
+  private heroBottomThreshold = 1;
+  private rulerHeight = 200;
   private currentHeroP = 0;
+  private targetHeroP = 0;
+  private heroRafId = 0;
   private lastFrameTime = performance.now();
+  private lastHeroPct = -1;
+  private lastNavSticky = false;
   private heroStageIdx = 0;
   private heroSwapTimer = 0;
   private explorerStageIdx = -1;
@@ -80,9 +89,30 @@ export class PageController {
     this.renderExplorerDots();
     this.renderProjects();
     this.renderMaterials();
+    this.measureLayout();
     this.bindEvents();
-    requestAnimationFrame(this.syncHeroLoop);
+    this.renderHeroAt(0);
+    this.predecodeHeroStages();
   }
+
+  private predecodeHeroStages(): void {
+    const tasks = this.heroStageImgs.map((img) =>
+      typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve()
+    );
+    Promise.allSettled(tasks).then(() => {
+      this.showReady();
+    });
+  }
+
+  private measureLayout = (): void => {
+    const rect = this.heroTrack.getBoundingClientRect();
+    this.heroTop = rect.top + window.scrollY;
+    this.heroMaxScroll = Math.max(1, this.heroTrack.offsetHeight - window.innerHeight);
+    const navH = this.siteNav.offsetHeight || 80;
+    this.heroBottomThreshold = this.heroTop + this.heroTrack.offsetHeight - navH - 4;
+    this.rulerHeight = this.heroRulerLine?.offsetHeight || 200;
+    this.onScroll();
+  };
 
   private renderJourneySteps(): void {
     STAGES.forEach((stage, idx) => {
@@ -188,24 +218,53 @@ export class PageController {
     this.drawerBackdrop.hidden = true;
   }
 
-  private updateHeaderState = (): void => {
-    const navH = this.siteNav.offsetHeight || 80;
-    const heroBottom = this.heroTrack.getBoundingClientRect().bottom;
-    this.siteNav.classList.toggle('is-scrolled', heroBottom <= navH + 4);
+  private onScroll = (): void => {
+    const y = window.scrollY;
+    const isSticky = y >= this.heroBottomThreshold;
+    if (isSticky !== this.lastNavSticky) {
+      this.lastNavSticky = isSticky;
+      this.siteNav.classList.toggle('is-scrolled', isSticky);
+    }
+
+    this.targetHeroP = Math.max(0, Math.min(1, (y - this.heroTop) / this.heroMaxScroll));
+    this.scheduleHeroFrame();
   };
 
+  private scheduleHeroFrame(): void {
+    if (!this.heroRafId) {
+      this.lastFrameTime = performance.now();
+      this.heroRafId = requestAnimationFrame(this.syncHeroLoop);
+    }
+  }
+
   private bindEvents(): void {
-    window.addEventListener('scroll', this.updateHeaderState, { passive: true });
-    window.addEventListener('resize', this.updateHeaderState);
-    this.updateHeaderState();
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+    window.addEventListener('resize', this.measureLayout);
+
+    // Smooth scroll only for intentional anchor link clicks (keeps wheel/trackpad scroll crisp)
+    document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const href = link.getAttribute('href');
+        if (!href || href.length < 2) return;
+        const target = document.querySelector(href);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: this.prefersReducedMotion ? 'auto' : 'smooth' });
+        }
+      });
+    });
 
     this.heroNextCard.addEventListener('click', () => {
       if (this.heroStageIdx < STAGES.length - 1) {
-        const maxScroll = Math.max(1, this.heroTrack.offsetHeight - window.innerHeight);
-        const targetY = ((this.heroStageIdx + 1) / (STAGES.length - 1)) * maxScroll;
-        window.scrollTo({ top: targetY, behavior: 'smooth' });
+        const targetY = this.heroTop + ((this.heroStageIdx + 1) / (STAGES.length - 1)) * this.heroMaxScroll;
+        window.scrollTo({
+          top: targetY,
+          behavior: this.prefersReducedMotion ? 'auto' : 'smooth'
+        });
       } else {
-        document.getElementById('scope')?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('scope')?.scrollIntoView({
+          behavior: this.prefersReducedMotion ? 'auto' : 'smooth'
+        });
       }
     });
 
@@ -267,50 +326,60 @@ export class PageController {
     });
   }
 
-  private syncHeroLoop = (now: number): void => {
-    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
-    this.lastFrameTime = now;
-
-    const rect = this.heroTrack.getBoundingClientRect();
-    const maxScroll = Math.max(1, this.heroTrack.offsetHeight - window.innerHeight);
-    const targetP = Math.max(0, Math.min(1, -rect.top / maxScroll));
-
-    if (this.prefersReducedMotion) {
-      this.currentHeroP = targetP;
-    } else {
-      this.currentHeroP += (targetP - this.currentHeroP) * (1 - Math.exp(-dt * 10));
-    }
-
-    const pos = this.currentHeroP * (STAGES.length - 1);
+  private renderHeroAt(p: number): void {
+    const pos = p * (STAGES.length - 1);
     const k = Math.min(STAGES.length - 1, Math.floor(pos));
     const f = pos - k;
     const smoothF = f * f * (3 - 2 * f);
 
     for (let i = 0; i < this.heroStageImgs.length; i++) {
-      if (i <= k) {
-        this.heroStageImgs[i].style.opacity = '1';
-      } else if (i === k + 1) {
-        this.heroStageImgs[i].style.opacity = String(smoothF);
+      const img = this.heroStageImgs[i];
+      if (i === k) {
+        img.style.visibility = 'visible';
+        img.style.opacity = '1';
+      } else if (i === k + 1 && smoothF > 0.004) {
+        img.style.visibility = 'visible';
+        img.style.opacity = smoothF.toFixed(3);
       } else {
-        this.heroStageImgs[i].style.opacity = '0';
+        img.style.opacity = '0';
+        img.style.visibility = 'hidden';
       }
     }
 
     if (!this.prefersReducedMotion) {
-      this.heroStageStack.style.transform = `scale(${1 + this.currentHeroP * 0.06})`;
+      this.heroStageStack.style.transform = `scale3d(${(1 + p * 0.05).toFixed(4)}, ${(1 + p * 0.05).toFixed(4)}, 1)`;
     }
 
-    const pct = Math.round(this.currentHeroP * 100);
-    this.heroProgressNum.textContent = String(pct);
-    this.heroRulerDot.style.bottom = `${pct}%`;
+    const pct = Math.round(p * 100);
+    if (pct !== this.lastHeroPct) {
+      this.lastHeroPct = pct;
+      this.heroProgressNum.textContent = String(pct);
+    }
+
+    const dy = -p * this.rulerHeight;
+    this.heroRulerDot.style.transform = `translate3d(-50%, calc(50% + ${dy.toFixed(1)}px), 0)`;
 
     const idx = Math.min(STAGES.length - 1, Math.round(pos));
     if (idx !== this.heroStageIdx) {
       this.heroStageIdx = idx;
       this.swapHeroStage(idx);
     }
+  }
 
-    requestAnimationFrame(this.syncHeroLoop);
+  private syncHeroLoop = (now: number): void => {
+    this.heroRafId = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
+    this.lastFrameTime = now;
+
+    if (this.prefersReducedMotion || Math.abs(this.targetHeroP - this.currentHeroP) < 0.0005) {
+      this.currentHeroP = this.targetHeroP;
+      this.renderHeroAt(this.currentHeroP);
+      return;
+    }
+
+    this.currentHeroP += (this.targetHeroP - this.currentHeroP) * (1 - Math.exp(-dt * 12));
+    this.renderHeroAt(this.currentHeroP);
+    this.heroRafId = requestAnimationFrame(this.syncHeroLoop);
   };
 
   private swapHeroStage(idx: number): void {
@@ -347,14 +416,14 @@ export class PageController {
         this.heroLine1.classList.remove('is-entering');
         this.heroLine2.classList.remove('is-entering');
       });
-    }, 280);
+    }, 220);
   }
 
   public showReady(): void {
     this.loaderBar.style.transform = 'scaleX(1)';
     window.setTimeout(() => {
       this.loader.classList.add('is-done');
-    }, 260);
+    }, 200);
   }
 
   public updateExplorerPlayback(isPlaying: boolean): void {
