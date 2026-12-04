@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strata Build | Hillside residential construction</title>
+    <meta
+      name="description"
+      content="Step-by-step architectural construction showcase from ungraded hillside land to completed concrete, travertine, and glass residence."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="loader" class="loader" aria-live="polite">
+      <div class="loader-inner">
+        <div class="loader-brand">Strata Build</div>
+        <div class="loader-track"><div id="loader-bar" class="loader-bar"></div></div>
+      </div>
+    </div>
+
+    <header id="site-nav" class="site-nav">
+      <nav class="nav-group nav-left" aria-label="Primary sections">
+        <a href="#journey" class="nav-link">Phases</a>
+        <a href="#model" class="nav-link">3D model</a>
+      </nav>
+
+      <a href="#hero" class="wordmark" aria-label="Strata Build home">
+        <span class="wordmark-main">Strata Build</span>
+        <span class="wordmark-sub">Hillside residential construction</span>
+      </a>
+
+      <nav class="nav-group nav-right" aria-label="Portfolio and inquiry">
+        <a href="#projects" class="nav-link">Built work</a>
+        <a href="#contact" class="nav-link">Inquire</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Section 1: Scroll-driven sticky construction sequence -->
+      <section id="hero" class="hero-track">
+        <div class="hero-sticky">
+          <div id="hero-stage-stack" class="hero-stage-stack" aria-hidden="true">
+            <img class="hero-stage-img" src="./media/stage-01.jpg" alt="" fetchpriority="high" style="opacity: 1" />
+            <img class="hero-stage-img" src="./media/stage-02.jpg" alt="" style="opacity: 0" />
+            <img class="hero-stage-img" src="./media/stage-03.jpg" alt="" style="opacity: 0" />
+            <img class="hero-stage-img" src="./media/stage-04.jpg" alt="" style="opacity: 0" />
+            <img class="hero-stage-img" src="./media/stage-05.jpg" alt="" style="opacity: 0" />
+            <img class="hero-stage-img" src="./media/stage-06.jpg" alt="" style="opacity: 0" />
+          </div>
+
+          <div class="hero-scrim-top" aria-hidden="true"></div>
+          <div class="hero-scrim-bottom" aria-hidden="true"></div>
+
+          <div class="hero-overlay">
+            <div class="hero-bottom-row">
+              <div class="hero-editorial">
+                <div class="hero-chapter">
+                  <span class="chapter-hairline" aria-hidden="true"></span>
+                  <span id="hero-stage-label" class="chapter-label">Stage 01, Raw land</span>
+                </div>
+                <h1 class="hero-headline">
+                  <span class="headline-mask"><span id="hero-line-1" class="headline-text">Bare hillside,</span></span>
+                  <span class="headline-mask"><span id="hero-line-2" class="headline-text">staked for survey</span></span>
+                </h1>
+              </div>
+
+              <div class="hero-cards">
+                <button id="hero-next-card" class="paper-card next-card" type="button">
+                  <img
+                    id="hero-next-thumb"
+                    class="next-thumb"
+                    src="./media/stage-02.jpg"
+                    alt="Next construction stage preview"
+                  />
+                  <div class="next-meta">
+                    <span class="next-label">Next stage</span>
+                    <span id="hero-next-title" class="next-title">Foundation</span>
+                    <span id="hero-next-sub" class="next-sub">Cut into rock, retaining wall poured</span>
+                  </div>
+                  <span class="next-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M3 8h10M9 4l4 4-4 4" />
+                    </svg>
+                  </span>
+                </button>
+
+                <div class="paper-card progress-card" aria-label="Build completion percentage">
+                  <div class="progress-number-row">
+                    <span id="hero-progress-num" class="progress-number">0</span>
+                    <span class="progress-unit">%</span>
+                  </div>
+                  <div class="progress-caption">complete</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-ruler" aria-hidden="true">
+            <div class="ruler-line">
+              <div id="hero-ruler-dot" class="ruler-dot"></div>
+            </div>
+            <div class="ruler-labels">
+              <span>100%</span>
+              <span>75%</span>
+              <span>50%</span>
+              <span>25%</span>
+              <span>0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Construction Scope (Chalk Plaster Band) -->
+      <section id="scope" class="band band-paper">
+        <div class="container scope-layout">
+          <div class="scope-lead">
+            <h2 class="section-title-lg">
+              One hillside parcel, shown from bare rock to completed structure before site works begin.
+            </h2>
+            <p class="scope-copy">
+              Developers and private landholders use this sequence to review retaining walls, structural spans, and finish schedules ahead of tender and pre-sale.
+            </p>
+          </div>
+
+          <dl class="scope-spec-list">
+            <div class="scope-spec-row">
+              <dt>Site condition</dt>
+              <dd>Limestone ridge parcel, graded into bedrock with a cliff-edge retaining wall</dd>
+            </div>
+            <div class="scope-spec-row">
+              <dt>Primary structure</dt>
+              <dd>Steel columns supporting a cantilevered upper slab and flat roof deck</dd>
+            </div>
+            <div class="scope-spec-row">
+              <dt>Envelope</dt>
+              <dd>Board-formed concrete walls, honed travertine cladding, cedar louvers, and glazing</dd>
+            </div>
+            <div class="scope-spec-row">
+              <dt>Outdoor works</dt>
+              <dd>16 m overflow pool basin, limestone paving, sunken hearth, and Mediterranean planting</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Section 3: Six Construction Phases + Raw vs Finished Slider (Mineral Slate Band) -->
+      <section id="journey" class="band band-ink">
+        <div class="container">
+          <div class="section-head-row">
+            <h2 class="section-title">Six build stages from raw land to handover</h2>
+            <button id="compare-toggle" class="outline-btn" type="button" aria-pressed="false">
+              Compare raw and finished
+            </button>
+          </div>
+
+          <div class="journey-stage">
+            <div id="journey-single" class="journey-frame">
+              <img id="journey-img" src="./media/stage-01.jpg" alt="Raw land construction stage" />
+              <div class="journey-caption">
+                <span id="journey-cap-code" class="journey-cap-code">Stage 01, Week 00, 0%</span>
+                <p id="journey-cap-text" class="journey-cap-text">
+                  Topographic pegs set along the ridge before excavation starts.
+                </p>
+              </div>
+            </div>
+
+            <div id="journey-compare" class="compare-frame" hidden>
+              <img class="compare-img-after" src="./media/stage-06.jpg" alt="Completed hillside house" />
+              <div id="compare-before-wrap" class="compare-before-wrap">
+                <img class="compare-img-before" src="./media/stage-01.jpg" alt="Raw hillside land" />
+              </div>
+              <div id="compare-divider" class="compare-divider" aria-hidden="true">
+                <span class="compare-handle"></span>
+              </div>
+              <input
+                id="compare-range"
+                class="compare-range"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="Compare raw land against completed house"
+              />
+              <span class="compare-tag compare-tag-left">Raw land</span>
+              <span class="compare-tag compare-tag-right">Completed house</span>
+            </div>
+
+            <div id="journey-steps" class="journey-steps" role="tablist" aria-label="Build stages"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Interactive 3D Twin (Mineral Slate Band) -->
+      <section id="model" class="band band-ink band-model">
+        <div class="container">
+          <div class="section-head-row">
+            <h2 class="section-title">Orbit the 3D structure at any stage</h2>
+            <div class="model-hint">Drag inside the frame to rotate</div>
+          </div>
+
+          <div id="explorer-canvas-wrap" class="explorer-frame">
+            <canvas id="viewport" aria-label="Interactive 3D architectural construction model"></canvas>
+
+            <div class="explorer-hud">
+              <div id="explorer-dots" class="explorer-dots" aria-label="Select 3D stage"></div>
+              <div class="explorer-meta">
+                <span id="explorer-stage-readout" class="explorer-readout">01 Raw land, 0%</span>
+                <button id="explorer-play" class="explorer-btn" type="button">Pause</button>
+                <button id="explorer-light" class="explorer-btn" type="button" aria-pressed="false">Dusk</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Asymmetric Built Work Showcase (Chalk Plaster Band) -->
+      <section id="projects" class="band band-paper">
+        <div class="container">
+          <div class="section-head-row">
+            <h2 class="section-title">Completed studies and residential lots</h2>
+          </div>
+
+          <div id="projects-grid" class="projects-asymmetric"></div>
+        </div>
+      </section>
+
+      <!-- Section 6: Material Schedule Table (Mineral Slate Band) -->
+      <section id="materials" class="band band-ink">
+        <div class="container">
+          <div class="section-head-row">
+            <h2 class="section-title">Exterior material schedule</h2>
+          </div>
+
+          <div id="materials-list" class="materials-schedule"></div>
+        </div>
+      </section>
+
+      <!-- Section 7: Site Inquiry (Chalk Plaster Band) -->
+      <section id="contact" class="band band-paper">
+        <div class="container contact-layout">
+          <div class="contact-copy">
+            <h2 class="section-title">Request a site build study</h2>
+            <p class="contact-lead">
+              Send parcel coordinates, site survey drawings, or your planned floor area to review feasibility and interactive 3D pre-sale options.
+            </p>
+            <div class="studio-row">
+              <span class="studio-label">Direct desk</span>
+              <span class="studio-val">studio@stratabuild.example</span>
+            </div>
+          </div>
+
+          <form id="inquiry-form" class="inquiry-form" data-endpoint="">
+            <label class="line-field">
+              <span>Your name</span>
+              <input type="text" name="name" required placeholder="Tariq Mahmood" />
+            </label>
+            <label class="line-field">
+              <span>Email address</span>
+              <input type="email" name="email" required placeholder="name@company.com" />
+            </label>
+            <label class="line-field">
+              <span>Parcel location and brief</span>
+              <input type="text" name="brief" required placeholder="Plot area, slope conditions, target schedule" />
+            </label>
+            <button class="submit-btn" type="submit">Prepare inquiry draft</button>
+            <p id="inquiry-feedback" class="inquiry-feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-mast">
+        <div class="footer-brand">
+          <div class="footer-wordmark">Strata Build</div>
+          <p class="footer-tagline">Hillside residential construction and 3D pre-sale site studies.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="#journey">Phases</a>
+          <a href="#model">3D model</a>
+          <a href="#projects">Built work</a>
+          <a href="#materials">Materials</a>
+          <a href="#contact">Inquire</a>
+        </nav>
+      </div>
+      <div class="container footer-bottom">
+        <span>Strata Build</span>
+        <a href="#hero" class="back-top-link">Back to top</a>
+      </div>
+    </footer>
+
+    <!-- Slide-over Dossier Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="dossier-drawer"
+      class="dossier-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dossier-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <div id="dossier-code" class="drawer-kicker">Lot 04, Ridge residence study</div>
+          <h2 id="dossier-title" class="drawer-title">Hillside House</h2>
+        </div>
+        <button id="dossier-close" class="drawer-close" type="button" aria-label="Close project dossier">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5" />
+          </svg>
+        </button>
+      </div>
+
+      <img id="dossier-img" class="dossier-img" src="./media/portfolio-1.jpg" alt="Hillside House view" />
+      <p id="dossier-summary" class="dossier-summary"></p>
+
+      <div class="dossier-specs">
+        <div><span>Parcel</span><strong id="dossier-parcel"></strong></div>
+        <div><span>Built area</span><strong id="dossier-built"></strong></div>
+        <div><span>Schedule</span><strong id="dossier-schedule"></strong></div>
+        <div><span>Primary span</span><strong id="dossier-cantilever"></strong></div>
+      </div>
+
+      <div class="dossier-highlights-wrap">
+        <div class="drawer-kicker">Construction notes</div>
+        <ul id="dossier-highlights" class="dossier-highlights"></ul>
+      </div>
+
+      <a id="dossier-cta" href="#contact" class="submit-btn dossier-cta">Inquire about this lot</a>
+    </aside>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

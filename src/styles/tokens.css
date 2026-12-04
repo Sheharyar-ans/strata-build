@@ -1,0 +1,60 @@
+:root {
+  /* Chalk plaster & mineral slate architectural monograph palette */
+  --surface-paper: #f2f1ed;
+  --surface-paper-card: #f7f6f2;
+  --surface-paper-alt: #e6e4dd;
+  --surface-ink: #16191b;
+  --surface-ink-raised: #202528;
+  --surface-ink-hud: #1b1f22;
+
+  --ink-on-paper: #191d20;
+  --ink-on-paper-muted: #586066;
+  --ink-on-dark: #eeede8;
+  --ink-on-dark-muted: #a4acb1;
+
+  --accent: #2c594c;
+  --accent-on-dark: #7fb09f;
+  --accent-ink: #f2f1ed;
+
+  --line-on-paper: rgba(25, 29, 32, 0.14);
+  --line-on-dark: rgba(238, 237, 232, 0.16);
+  --line-on-dark-strong: rgba(238, 237, 232, 0.56);
+
+  --scrim-top: rgba(18, 20, 22, 0.44);
+  --scrim-bottom: rgba(18, 20, 22, 0.72);
+  --scrim-transparent: rgba(18, 20, 22, 0);
+  --scrim-caption: rgba(18, 20, 22, 0.86);
+  --backdrop-ink: rgba(18, 20, 22, 0.72);
+  --tag-surface: rgba(22, 25, 27, 0.88);
+  --divider-line: rgba(238, 237, 232, 0.85);
+  --loader-rail: rgba(238, 237, 232, 0.2);
+  --feedback-tint: rgba(44, 89, 76, 0.12);
+  --feedback-border: rgba(44, 89, 76, 0.36);
+
+  --shadow-card: 0 18px 44px -16px rgba(16, 19, 21, 0.42);
+  --shadow-text: 0 2px 24px rgba(16, 19, 21, 0.34);
+  --shadow-dot: 0 0 12px rgba(238, 237, 232, 0.7);
+
+  /* Architectural material swatches */
+  --swatch-concrete-a: #898782;
+  --swatch-concrete-b: #686661;
+  --swatch-travertine-a: #dfd4c2;
+  --swatch-travertine-b: #bfb29d;
+  --swatch-cedar-a: #8a5e3c;
+  --swatch-cedar-b: #5a3a22;
+  --swatch-glass-a: #7e9ea9;
+  --swatch-glass-b: #2b414c;
+
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --container-max: 1360px;
+  --gutter: 32px;
+  --radius-sharp: 2px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-headline: cubic-bezier(0.77, 0, 0.18, 1);
+}
